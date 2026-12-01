@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fute de terça na x10 20h30 ⚽ Sorteador de Times</title>
+    <!-- Tailwind CSS via CDN para estilização rápida e responsiva sem necessidade de build -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Cabeçalho com tema esportivo -->
+    <header class="bg-emerald-900 text-white shadow-md">
+        <div class="max-w-3xl mx-auto px-4 py-6 sm:py-8 text-center">
+            <div class="inline-flex items-center justify-center gap-2 bg-emerald-800/80 border border-emerald-700/60 px-3.5 py-1 rounded-full text-xs font-semibold tracking-wide uppercase text-emerald-200 mb-3">
+                <span>⚽</span>
+                <span>Sorteio Oficial • 2 em 2 por Posição</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                Fute de terça na <span class="text-amber-400">x10</span> <span class="text-emerald-300">20h30</span>
+            </h1>
+            <p class="mt-2 text-sm sm:text-base text-emerald-100/90 max-w-xl mx-auto">
+                Time <span class="font-bold text-amber-300">Amarelo</span> vs Time <span class="font-bold text-slate-200">Preto</span> • Coloque 2 jogadores da mesma posição por linha.
+            </p>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- Painel de Auditoria Permanente (Visível no topo para transparência) -->
+        <section id="topAuditBar" class="bg-white rounded-2xl shadow-sm border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span id="topAuditIcon" class="text-lg">🛡️</span>
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Auditoria do Sorteio</p>
+                    <p id="topAuditText" class="text-sm font-semibold text-slate-800">Nenhum sorteio realizado ainda</p>
+                </div>
+            </div>
+            <button
+                type="button"
+                onclick="openResetCounterModal()"
+                class="text-xs font-semibold text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors"
+            >
+                Zerar contador (novo fute)
+            </button>
+        </section>
+
+        <!-- Banner de Aviso / Erro (substitui alert() de forma amigável) -->
+        <div id="alertBanner" class="hidden rounded-xl p-4 text-sm font-medium border flex items-start gap-3 transition-all" role="alert">
+            <span id="alertIcon" class="text-lg leading-none">⚠️</span>
+            <div class="flex-1">
+                <p id="alertMessage"></p>
+            </div>
+            <button type="button" onclick="hideAlert()" class="text-current opacity-70 hover:opacity-100 p-1 rounded-lg" aria-label="Fechar aviso">
+                ✕
+            </button>
+        </div>
+
+        <!-- Card de Entrada dos Pares -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Confrontos (Duplas)</h2>
+                    <p id="playerCountLabel" class="text-xs text-slate-500">7 pares • 14 jogadores no total</p>
+                </div>
+                <button
+                    type="button"
+                    id="clearBtn"
+                    onclick="openClearModal()"
+                    class="text-xs font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg transition-colors"
+                >
+                    Limpar nomes
+                </button>
+            </div>
+
+            <!-- Lista Dinâmica de Pares -->
+            <div id="pairsContainer" class="space-y-3">
+                <!-- Pares renderizados via JavaScript -->
+            </div>
+
+            <!-- Botão para Adicionar Novo Par -->
+            <div class="mt-4 pt-2">
+                <button
+                    type="button"
+                    onclick="addPair()"
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2.5 rounded-xl transition-colors"
+                >
+                    <span>+</span>
+                    <span>Adicionar Par</span>
+                </button>
+            </div>
+
+            <!-- Botão Principal de Sorteio -->
+            <div class="mt-6 pt-5 border-t border-slate-100">
+                <button
+                    type="button"
+                    id="drawBtn"
+                    onclick="startDraw()"
+                    class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-base sm:text-lg py-3.5 px-6 rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all"
+                >
+                    <span id="drawBtnIcon" class="text-xl">🎲</span>
+                    <span id="drawBtnText">Sortear Times</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Seção de Resultados (Oculta até o primeiro sorteio) -->
+        <section id="resultsSection" class="hidden space-y-4">
+            <!-- Selo de Verificação em Destaque (Ideal para print) -->
+            <div id="auditBadgeCard" class="rounded-2xl p-4 border-2 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all">
+                <div class="flex items-start sm:items-center gap-3">
+                    <span id="auditBadgeIcon" class="text-2xl leading-none shrink-0">✅</span>
+                    <div>
+                        <p id="auditBadgeTitle" class="font-extrabold text-base sm:text-lg tracking-tight"></p>
+                        <p id="auditBadgeSubtitle" class="text-xs sm:text-sm font-medium opacity-90"></p>
+                    </div>
+                </div>
+                <div class="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-current/15">
+                    <p class="text-[11px] font-bold uppercase tracking-wider opacity-75">Fute de terça na x10 20h30</p>
+                    <p id="drawTimestamp" class="text-xs font-mono font-bold"></p>
+                </div>
+            </div>
+
+            <!-- Grid dos Dois Times -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Card Time Amarelo -->
+                <div class="bg-amber-400 text-slate-950 rounded-2xl shadow-md border-2 border-amber-500/70 overflow-hidden flex flex-col">
+                    <div class="bg-amber-500/30 px-5 py-3.5 flex items-center justify-between border-b border-amber-500/40">
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full bg-yellow-300 border-2 border-slate-900 inline-block"></span>
+                            <h3 class="font-extrabold text-lg tracking-tight uppercase">Time Amarelo</h3>
+                        </div>
+                        <span id="yellowCount" class="text-xs font-bold bg-slate-900/15 px-2.5 py-1 rounded-full">0 jog.</span>
+                    </div>
+                    <ol id="yellowTeamList" class="p-5 space-y-2.5 flex-1">
+                        <!-- Jogadores do Time Amarelo -->
+                    </ol>
+                </div>
+
+                <!-- Card Time Preto -->
+                <div class="bg-slate-900 text-white rounded-2xl shadow-md border-2 border-slate-800 overflow-hidden flex flex-col">
+                    <div class="bg-slate-800/80 px-5 py-3.5 flex items-center justify-between border-b border-slate-700/80">
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full bg-slate-950 border-2 border-slate-400 inline-block"></span>
+                            <h3 class="font-extrabold text-lg tracking-tight uppercase">Time Preto</h3>
+                        </div>
+                        <span id="blackCount" class="text-xs font-bold bg-white/15 px-2.5 py-1 rounded-full">0 jog.</span>
+                    </div>
+                    <ol id="blackTeamList" class="p-5 space-y-2.5 flex-1">
+                        <!-- Jogadores do Time Preto -->
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Botões de Ação do Resultado -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <button
+                    type="button"
+                    onclick="startDraw()"
+                    class="w-full bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-800 font-semibold py-3 px-4 rounded-xl border border-slate-300 shadow-sm flex items-center justify-center gap-2 transition-all"
+                >
+                    <span>🔄</span>
+                    <span>Sortear Novamente</span>
+                </button>
+                <button
+                    type="button"
+                    id="copyBtn"
+                    onclick="copyForWhatsApp()"
+                    class="w-full bg-green-600 hover:bg-green-700 active:scale-[0.99] text-white font-semibold py-3 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all"
+                >
+                    <span id="copyBtnIcon">📋</span>
+                    <span id="copyBtnText">Copiar para WhatsApp</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Rodapé simples -->
+    <footer class="text-center py-6 px-4 text-xs text-slate-400">
+        Fute de terça na x10 20h30 • Nomes e auditoria salvos automaticamente no navegador.
+    </footer>
+
+    <!-- Modal de Confirmação para Limpar Nomes (evita uso de confirm() nativo) -->
+    <div id="clearModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">Limpar todos os nomes?</h3>
+            <p class="text-sm text-slate-600">
+                Isso vai apagar os nomes digitados e voltar para os 7 pares vazios (mantendo o Par 1 como Goleiros).
+            </p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button
+                    type="button"
+                    onclick="closeClearModal()"
+                    class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    onclick="confirmClearNames()"
+                    class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors"
+                >
+                    Sim, limpar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação para Zerar Contador de Auditoria -->
+    <div id="resetCounterModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">Zerar contador (novo fute)?</h3>
+            <p class="text-sm text-slate-600">
+                Use isso apenas para iniciar o sorteio de uma nova semana. O contador de sorteios voltará para 0.
+            </p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button
+                    type="button"
+                    onclick="closeResetCounterModal()"
+                    class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    onclick="confirmResetCounter()"
+                    class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors"
+                >
+                    Sim, zerar contador
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Chaves usadas para persistência no localStorage
+        const STORAGE_KEY = 'sorteador_futebol_pares_v2';
+        const AUDIT_STORAGE_KEY = 'sorteador_futebol_auditoria_v1';
+        const DEFAULT_PAIRS_COUNT = 7;
+
+        // Estado da aplicação
+        let pairs = [];
+        let lastResult = { yellow: [], black: [] };
+        let auditState = { count: 0, lastDrawAt: null };
+        let isDrawing = false;
+
+        /**
+         * Inicializa a aplicação ao carregar a página.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPairsFromStorage();
+            loadAuditFromStorage();
+            renderPairs();
+            updateAuditUI();
+        });
+
+        /**
+         * Cria um array padrão com 7 pares vazios (Par 1 marcado como Goleiros).
+         */
+        function createDefaultPairs() {
+            return Array.from({ length: DEFAULT_PAIRS_COUNT }, (_, idx) => ({
+                a: '',
+                b: '',
+                isGoalkeeper: idx === 0
+            }));
+        }
+
+        /**
+         * Carrega os pares salvos no localStorage ou inicia com os 7 pares padrão.
+         */
+        function loadPairsFromStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        pairs = parsed.map((item, idx) => ({
+                            a: typeof item.a === 'string' ? item.a : '',
+                            b: typeof item.b === 'string' ? item.b : '',
+                            isGoalkeeper: typeof item.isGoalkeeper === 'boolean' ? item.isGoalkeeper : idx === 0
+                        }));
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao ler localStorage:', error);
+            }
+            pairs = createDefaultPairs();
+        }
+
+        /**
+         * Salva os pares atuais no localStorage.
+         */
+        function savePairsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(pairs));
+            } catch (error) {
+                console.error('Erro ao salvar no localStorage:', error);
+            }
+        }
+
+        /**
+         * Carrega o estado de auditoria (contador e data/hora) do localStorage.
+         */
+        function loadAuditFromStorage() {
+            try {
+                const saved = localStorage.getItem(AUDIT_STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed.count === 'number') {
+                        auditState = {
+                            count: parsed.count,
+                            lastDrawAt: parsed.lastDrawAt || null
+                        };
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao ler auditoria do localStorage:', error);
+            }
+        }
+
+        /**
+         * Salva o estado de auditoria no localStorage.
+         */
+        function saveAuditToStorage() {
+            try {
+                localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(auditState));
+            } catch (error) {
+                console.error('Erro ao salvar auditoria no localStorage:', error);
+            }
+        }
+
+        /**
+         * Formata data e hora exata com segundos no padrão brasileiro.
+         */
+        function formatDateTimeBR(dateObj) {
+            const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+            return d.toLocaleString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+
+        /**
+         * Atualiza a barra de auditoria no topo e o selo no resultado.
+         */
+        function updateAuditUI() {
+            const topAuditText = document.getElementById('topAuditText');
+            const topAuditIcon = document.getElementById('topAuditIcon');
+
+            if (auditState.count === 0) {
+                topAuditIcon.textContent = '🛡️';
+                topAuditText.textContent = 'Sorteios realizados: 0 (pronto para o 1º sorteio)';
+                topAuditText.className = 'text-sm font-semibold text-slate-800';
+            } else if (auditState.count === 1) {
+                topAuditIcon.textContent = '✅';
+                topAuditText.textContent = `Sorteios realizados: 1 • De primeira! (${auditState.lastDrawAt || ''})`;
+                topAuditText.className = 'text-sm font-bold text-emerald-700';
+            } else {
+                topAuditIcon.textContent = '⚠️';
+                topAuditText.textContent = `Sorteios realizados: ${auditState.count} • Não foi de primeira! (${auditState.lastDrawAt || ''})`;
+                topAuditText.className = 'text-sm font-bold text-red-600';
+            }
+
+            // Atualiza também o selo grande dentro da seção de resultados
+            const badgeCard = document.getElementById('auditBadgeCard');
+            const badgeIcon = document.getElementById('auditBadgeIcon');
+            const badgeTitle = document.getElementById('auditBadgeTitle');
+            const badgeSubtitle = document.getElementById('auditBadgeSubtitle');
+            const timestampEl = document.getElementById('drawTimestamp');
+
+            if (auditState.count === 1) {
+                badgeCard.className = 'rounded-2xl p-4 border-2 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all bg-emerald-50 border-emerald-500 text-emerald-950';
+                badgeIcon.textContent = '✅';
+                badgeTitle.textContent = 'DE PRIMEIRA! (Sorteio nº 1)';
+                badgeSubtitle.textContent = 'Sorteios realizados: 1 • Verificado sem repetições';
+            } else if (auditState.count > 1) {
+                badgeCard.className = 'rounded-2xl p-4 border-2 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all bg-red-50 border-red-500 text-red-950';
+                badgeIcon.textContent = '⚠️';
+                badgeTitle.textContent = `ATENÇÃO: Sorteio nº ${auditState.count} (não foi de primeira!)`;
+                badgeSubtitle.textContent = `Sorteios realizados: ${auditState.count} • O botão de sortear foi usado mais de uma vez`;
+            }
+
+            if (auditState.lastDrawAt) {
+                timestampEl.textContent = auditState.lastDrawAt;
+            }
+        }
+
+        /**
+         * Atualiza o texto de contagem de pares e jogadores.
+         */
+        function updatePlayerCountLabel() {
+            const label = document.getElementById('playerCountLabel');
+            const totalSlots = pairs.length * 2;
+            const pairWord = pairs.length === 1 ? 'par' : 'pares';
+            label.textContent = `${pairs.length} ${pairWord} • até ${totalSlots} jogadores`;
+        }
+
+        /**
+         * Renderiza todos os pares na tela.
+         */
+        function renderPairs(invalidIndexes = []) {
+            const container = document.getElementById('pairsContainer');
+            container.innerHTML = '';
+
+            pairs.forEach((pair, index) => {
+                const isInvalid = invalidIndexes.includes(index);
+                const isGK = Boolean(pair.isGoalkeeper);
+
+                const rowWrapper = document.createElement('div');
+                rowWrapper.className = `p-3 rounded-xl border transition-colors space-y-2 ${
+                    isInvalid
+                        ? 'bg-red-50/70 border-red-300'
+                        : isGK
+                            ? 'bg-sky-50/80 border-sky-300/90 focus-within:border-sky-500 focus-within:bg-sky-50'
+                            : 'bg-slate-50/80 border-slate-200/80 focus-within:border-emerald-400 focus-within:bg-white'
+                }`;
+
+                // Cabeçalho da linha (Identificação do Par + Toggle de Goleiro + Remover)
+                const rowHeader = document.createElement('div');
+                rowHeader.className = 'flex items-center justify-between gap-2';
+
+                const leftLabel = document.createElement('div');
+                leftLabel.className = 'flex items-center gap-2';
+
+                const badge = document.createElement('span');
+                badge.className = `px-2 py-0.5 rounded-md text-xs font-bold flex items-center gap-1 ${
+                    isInvalid
+                        ? 'bg-red-200 text-red-800'
+                        : isGK
+                            ? 'bg-sky-600 text-white'
+                            : 'bg-slate-200/80 text-slate-700'
+                }`;
+                badge.textContent = isGK ? `🧤 Par ${index + 1} - Goleiros` : `Par ${index + 1} - Linha`;
+
+                // Botão para alternar se o par é de goleiros ou linha
+                const gkToggleBtn = document.createElement('button');
+                gkToggleBtn.type = 'button';
+                gkToggleBtn.className = `text-[11px] font-semibold px-2 py-0.5 rounded-md border transition-colors ${
+                    isGK
+                        ? 'bg-white border-sky-300 text-sky-700 hover:bg-sky-100'
+                        : 'bg-white border-slate-200 text-slate-500 hover:text-sky-700 hover:border-sky-300'
+                }`;
+                gkToggleBtn.textContent = isGK ? 'Mudar p/ Linha' : 'Marcar Goleiro 🧤';
+                gkToggleBtn.addEventListener('click', () => toggleGoalkeeper(index));
+
+                leftLabel.appendChild(badge);
+                leftLabel.appendChild(gkToggleBtn);
+
+                // Botão remover par (desabilitado se houver apenas 1 par)
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.setAttribute('aria-label', `Remover par ${index + 1}`);
+                removeBtn.title = 'Remover par';
+                removeBtn.disabled = pairs.length <= 1;
+                removeBtn.className = `shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 transition-colors ${
+                    pairs.length <= 1
+                        ? 'opacity-30 cursor-not-allowed'
+                        : 'hover:text-red-600 hover:bg-red-50'
+                }`;
+                removeBtn.innerHTML = '✕';
+                removeBtn.addEventListener('click', () => removePair(index));
+
+                rowHeader.appendChild(leftLabel);
+                rowHeader.appendChild(removeBtn);
+
+                // Linha dos Inputs
+                const inputsRow = document.createElement('div');
+                inputsRow.className = 'flex items-center gap-2';
+
+                // Input Jogador A
+                const inputA = document.createElement('input');
+                inputA.type = 'text';
+                inputA.value = pair.a;
+                inputA.placeholder = isGK ? 'Goleiro A' : 'Jogador A';
+                inputA.autocomplete = 'off';
+                inputA.setAttribute('aria-label', `Par ${index + 1}, ${isGK ? 'Goleiro A' : 'Jogador A'}`);
+                inputA.className = 'w-full min-w-0 bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500';
+                inputA.addEventListener('input', (e) => {
+                    pairs[index].a = e.target.value;
+                    savePairsToStorage();
+                    if (isInvalid) hideAlert();
+                });
+
+                // Indicador VS
+                const vs = document.createElement('span');
+                vs.className = 'text-[11px] font-extrabold text-slate-400 uppercase shrink-0 select-none';
+                vs.textContent = 'vs';
+
+                // Input Jogador B
+                const inputB = document.createElement('input');
+                inputB.type = 'text';
+                inputB.value = pair.b;
+                inputB.placeholder = isGK ? 'Goleiro B' : 'Jogador B';
+                inputB.autocomplete = 'off';
+                inputB.setAttribute('aria-label', `Par ${index + 1}, ${isGK ? 'Goleiro B' : 'Jogador B'}`);
+                inputB.className = 'w-full min-w-0 bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500';
+                inputB.addEventListener('input', (e) => {
+                    pairs[index].b = e.target.value;
+                    savePairsToStorage();
+                    if (isInvalid) hideAlert();
+                });
+
+                inputsRow.appendChild(inputA);
+                inputsRow.appendChild(vs);
+                inputsRow.appendChild(inputB);
+
+                rowWrapper.appendChild(rowHeader);
+                rowWrapper.appendChild(inputsRow);
+
+                container.appendChild(rowWrapper);
+            });
+
+            updatePlayerCountLabel();
+        }
+
+        /**
+         * Alterna a marcação de goleiro para um par específico.
+         */
+        function toggleGoalkeeper(index) {
+            pairs[index].isGoalkeeper = !pairs[index].isGoalkeeper;
+            savePairsToStorage();
+            renderPairs();
+        }
+
+        /**
+         * Adiciona um novo par vazio à lista.
+         */
+        function addPair() {
+            pairs.push({ a: '', b: '', isGoalkeeper: false });
+            savePairsToStorage();
+            renderPairs();
+            // Foca no primeiro input do novo par criado
+            const inputs = document.querySelectorAll('#pairsContainer input');
+            if (inputs.length >= 2) {
+                inputs[inputs.length - 2].focus();
+            }
+        }
+
+        /**
+         * Remove um par específico pelo índice.
+         */
+        function removePair(index) {
+            if (pairs.length <= 1) return;
+            pairs.splice(index, 1);
+            savePairsToStorage();
+            renderPairs();
+            hideAlert();
+        }
+
+        /**
+         * Exibe um aviso amigável no topo da página.
+         */
+        function showAlert(message, type = 'warning') {
+            const banner = document.getElementById('alertBanner');
+            const msgEl = document.getElementById('alertMessage');
+            const iconEl = document.getElementById('alertIcon');
+
+            banner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900', 'bg-red-50', 'border-red-300', 'text-red-900');
+
+            if (type === 'error') {
+                banner.classList.add('bg-red-50', 'border-red-300', 'text-red-900');
+                iconEl.textContent = '⚠️';
+            } else {
+                banner.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+                iconEl.textContent = 'ℹ️';
+            }
+
+            msgEl.textContent = message;
+            banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        /**
+         * Oculta o banner de aviso.
+         */
+        function hideAlert() {
+            const banner = document.getElementById('alertBanner');
+            banner.classList.add('hidden');
+        }
+
+        /**
+         * Valida os pares e inicia a animação de sorteio.
+         */
+        function startDraw() {
+            if (isDrawing) return;
+            hideAlert();
+
+            const validPairs = [];
+            const incompleteIndexes = [];
+
+            pairs.forEach((pair, index) => {
+                const nameA = pair.a.trim();
+                const nameB = pair.b.trim();
+
+                if (nameA && nameB) {
+                    validPairs.push({ a: nameA, b: nameB, isGoalkeeper: Boolean(pair.isGoalkeeper) });
+                } else {
+                    incompleteIndexes.push(index);
+                }
+            });
+
+            // Validação amigável: exige que todos os pares listados estejam preenchidos
+            if (incompleteIndexes.length > 0) {
+                renderPairs(incompleteIndexes);
+                const pairNumbers = incompleteIndexes.map(i => i + 1).join(', ');
+                const plural = incompleteIndexes.length > 1;
+                showAlert(
+                    `Preencha todos os campos antes de sortear. O${plural ? 's' : ''} par${plural ? 'es' : ''} ${pairNumbers} ${plural ? 'têm' : 'tem'} campo vazio (ou remova a linha no botão ✕).`,
+                    'error'
+                );
+                return;
+            }
+
+            // Se nenhum par foi preenchido
+            if (validPairs.length === 0) {
+                showAlert('Preencha pelo menos 1 par de jogadores antes de sortear os times.', 'error');
+                return;
+            }
+
+            // Remove possíveis destaques de erro anteriores
+            renderPairs([]);
+
+            // Feedback visual de sorteio em andamento
+            isDrawing = true;
+            const drawBtn = document.getElementById('drawBtn');
+            const drawBtnIcon = document.getElementById('drawBtnIcon');
+            const drawBtnText = document.getElementById('drawBtnText');
+
+            drawBtn.disabled = true;
+            drawBtn.classList.add('opacity-80', 'cursor-wait');
+            drawBtnIcon.classList.add('animate-spin');
+            drawBtnText.textContent = 'Sorteando times...';
+
+            setTimeout(() => {
+                executeDraw(validPairs);
+
+                isDrawing = false;
+                drawBtn.disabled = false;
+                drawBtn.classList.remove('opacity-80', 'cursor-wait');
+                drawBtnIcon.classList.remove('animate-spin');
+                drawBtnText.textContent = 'Sortear Times';
+            }, 500);
+        }
+
+        /**
+         * Realiza o sorteio 50/50 para cada par, coloca goleiros no topo e registra na auditoria.
+         */
+        function executeDraw(validPairs) {
+            const yellowTeam = [];
+            const blackTeam = [];
+
+            validPairs.forEach(pair => {
+                const playerA = { name: pair.a, isGoalkeeper: pair.isGoalkeeper };
+                const playerB = { name: pair.b, isGoalkeeper: pair.isGoalkeeper };
+
+                // Sorteio justo 50/50 para cada dupla
+                if (Math.random() < 0.5) {
+                    yellowTeam.push(playerA);
+                    blackTeam.push(playerB);
+                } else {
+                    yellowTeam.push(playerB);
+                    blackTeam.push(playerA);
+                }
+            });
+
+            // Garante que goleiros fiquem sempre no topo da lista de cada time
+            const sortGoalkeepersFirst = (a, b) => Number(b.isGoalkeeper) - Number(a.isGoalkeeper);
+            yellowTeam.sort(sortGoalkeepersFirst);
+            blackTeam.sort(sortGoalkeepersFirst);
+
+            // Atualiza e persiste o contador de auditoria
+            auditState.count += 1;
+            auditState.lastDrawAt = formatDateTimeBR(new Date());
+            saveAuditToStorage();
+            updateAuditUI();
+
+            lastResult = { yellow: yellowTeam, black: blackTeam };
+            renderResults();
+        }
+
+        /**
+         * Renderiza os cards de resultado do Time Amarelo e Time Preto.
+         */
+        function renderResults() {
+            const resultsSection = document.getElementById('resultsSection');
+            const yellowList = document.getElementById('yellowTeamList');
+            const blackList = document.getElementById('blackTeamList');
+            const yellowCount = document.getElementById('yellowCount');
+            const blackCount = document.getElementById('blackCount');
+
+            yellowList.innerHTML = '';
+            blackList.innerHTML = '';
+
+            lastResult.yellow.forEach((player, idx) => {
+                const li = document.createElement('li');
+                li.className = player.isGoalkeeper
+                    ? 'flex items-center justify-between gap-2 bg-slate-900 text-amber-300 rounded-xl px-3.5 py-2.5 font-bold shadow-xs'
+                    : 'flex items-center gap-3 bg-white/40 rounded-xl px-3.5 py-2.5 font-semibold text-slate-900';
+
+                if (player.isGoalkeeper) {
+                    li.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-base shrink-0">🧤</span>
+                            <span class="truncate player-name"></span>
+                        </div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shrink-0">Goleiro</span>
+                    `;
+                    li.querySelector('.player-name').textContent = player.name;
+                } else {
+                    li.innerHTML = `
+                        <span class="w-6 h-6 rounded-full bg-slate-900 text-amber-400 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                        <span class="truncate player-name"></span>
+                    `;
+                    li.querySelector('.player-name').textContent = player.name;
+                }
+                yellowList.appendChild(li);
+            });
+
+            lastResult.black.forEach((player, idx) => {
+                const li = document.createElement('li');
+                li.className = player.isGoalkeeper
+                    ? 'flex items-center justify-between gap-2 bg-amber-400 text-slate-950 rounded-xl px-3.5 py-2.5 font-bold shadow-xs'
+                    : 'flex items-center gap-3 bg-white/10 rounded-xl px-3.5 py-2.5 font-semibold text-white';
+
+                if (player.isGoalkeeper) {
+                    li.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-base shrink-0">🧤</span>
+                            <span class="truncate player-name"></span>
+                        </div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-900 text-amber-400 px-2 py-0.5 rounded-full shrink-0">Goleiro</span>
+                    `;
+                    li.querySelector('.player-name').textContent = player.name;
+                } else {
+                    li.innerHTML = `
+                        <span class="w-6 h-6 rounded-full bg-white text-slate-900 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                        <span class="truncate player-name"></span>
+                    `;
+                    li.querySelector('.player-name').textContent = player.name;
+                }
+                blackList.appendChild(li);
+            });
+
+            yellowCount.textContent = `${lastResult.yellow.length} jog.`;
+            blackCount.textContent = `${lastResult.black.length} jog.`;
+
+            resultsSection.classList.remove('hidden');
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        /**
+         * Copia o resultado formatado com emojis e auditoria para colar no WhatsApp.
+         */
+        function copyForWhatsApp() {
+            if (!lastResult.yellow.length && !lastResult.black.length) return;
+
+            const formatPlayerLine = (player, i) => {
+                return player.isGoalkeeper
+                    ? `🧤 *${player.name}* (Goleiro)`
+                    : `${i + 1}. ${player.name}`;
+            };
+
+            const yellowLines = lastResult.yellow.map(formatPlayerLine).join('\n');
+            const blackLines = lastResult.black.map(formatPlayerLine).join('\n');
+
+            const auditFooter = auditState.count === 1
+                ? `✅ Sorteio nº 1 - De primeira!`
+                : `⚠️ Sorteio nº ${auditState.count} (não foi de primeira!)`;
+
+            const text = [
+                '⚽ *Fute de terça na x10 20h30*',
+                '',
+                '🟡 *TIME AMARELO*',
+                yellowLines,
+                '',
+                '⚫ *TIME PRETO*',
+                blackLines,
+                '',
+                '━━━━━━━━━━━━━━━━━━',
+                auditFooter,
+                `🕒 ${auditState.lastDrawAt || formatDateTimeBR(new Date())}`
+            ].join('\n');
+
+            // Usa textarea temporário + execCommand('copy') para máxima compatibilidade
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+
+            try {
+                document.execCommand('copy');
+                showCopyFeedback();
+            } catch (err) {
+                console.error('Erro ao copiar:', err);
+                showAlert('Não foi possível copiar automaticamente. Tente selecionar e copiar manualmente.', 'error');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        /**
+         * Mostra feedback visual temporário no botão de copiar.
+         */
+        function showCopyFeedback() {
+            const btnText = document.getElementById('copyBtnText');
+            const btnIcon = document.getElementById('copyBtnIcon');
+
+            btnIcon.textContent = '✅';
+            btnText.textContent = 'Copiado!';
+
+            setTimeout(() => {
+                btnIcon.textContent = '📋';
+                btnText.textContent = 'Copiar para WhatsApp';
+            }, 2000);
+        }
+
+        /**
+         * Abre o modal de confirmação para limpar os nomes.
+         */
+        function openClearModal() {
+            document.getElementById('clearModal').classList.remove('hidden');
+        }
+
+        /**
+         * Fecha o modal de confirmação.
+         */
+        function closeClearModal() {
+            document.getElementById('clearModal').classList.add('hidden');
+        }
+
+        /**
+         * Limpa todos os nomes e restaura os 7 pares padrão.
+         */
+        function confirmClearNames() {
+            pairs = createDefaultPairs();
+            savePairsToStorage();
+            renderPairs();
+            hideAlert();
+            document.getElementById('resultsSection').classList.add('hidden');
+            closeClearModal();
+        }
+
+        /**
+         * Abre o modal de confirmação para zerar o contador de auditoria.
+         */
+        function openResetCounterModal() {
+            document.getElementById('resetCounterModal').classList.remove('hidden');
+        }
+
+        /**
+         * Fecha o modal de zerar contador.
+         */
+        function closeResetCounterModal() {
+            document.getElementById('resetCounterModal').classList.add('hidden');
+        }
+
+        /**
+         * Zera o contador de sorteios para um novo fute.
+         */
+        function confirmResetCounter() {
+            auditState = { count: 0, lastDrawAt: null };
+            saveAuditToStorage();
+            updateAuditUI();
+            document.getElementById('resultsSection').classList.add('hidden');
+            closeResetCounterModal();
+        }
+    </script>
+</body>
+</html>
